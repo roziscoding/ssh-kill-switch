@@ -3,7 +3,7 @@
 Instantly revoke SSH key access from your phone via Telegram.
 
 ```
-curl -fsSL https://raw.githubusercontent.com/roziscoding/ssh-kill-switch/main/install.sh | sudo bash -s
+curl -fsSL https://about.rjmunhoz.me/ssh-kill-switch/install.sh | sudo bash -s
 ```
 
 ## How it works
