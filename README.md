@@ -1,21 +1,60 @@
-# ssh-kill-switch
+<h1 align="center">ssh-kill-switch</h1>
 
-Instantly revoke SSH key access from your phone via Telegram.
+<p align="center">
+  <b>Instantly revoke SSH key access from your phone via Telegram.</b>
+</p>
 
-```
+<p align="center">
+  <img src="https://img.shields.io/badge/runtime-Bun-f9f1e1?logo=bun" alt="Bun">
+  <img src="https://img.shields.io/badge/bot-grammY-009dca?logo=telegram" alt="grammY">
+  <img src="https://img.shields.io/badge/platform-Linux-333?logo=linux&logoColor=white" alt="Linux">
+</p>
+
+---
+
+```bash
 curl -fsSL https://about.rjmunhoz.me/ssh-kill-switch/install.sh | sudo bash -s
 ```
 
 ## How it works
 
-Instead of reading `~/.ssh/authorized_keys` directly, sshd runs a script on every login that checks each key against a kill list. Killing a key = creating a file. Reviving = deleting it. A Telegram bot lets you toggle keys from anywhere.
+```mermaid
+flowchart LR
+    subgraph Phone
+        TG["Telegram App"]
+    end
 
+    subgraph Server
+        Bot["Kill Switch Bot"]
+        KD["/etc/ssh/killed/"]
+        CK["ssh-check-keys.sh"]
+        KF["/etc/ssh/keys.d/"]
+        SSHD["sshd"]
+    end
+
+    Client(("SSH Client")) -- login --> SSHD
+    SSHD -- runs --> CK
+    CK -- reads --> KF
+    CK -- checks --> KD
+    CK -- "returns allowed keys" --> SSHD
+
+    TG -- "/keys kill laptop" --> Bot
+    Bot -- "touch killed/laptop" --> KD
+
+    style KD fill:#e74c3c,color:#fff,stroke:none
+    style KF fill:#2ecc71,color:#fff,stroke:none
+    style Bot fill:#0088cc,color:#fff,stroke:none
+    style TG fill:#0088cc,color:#fff,stroke:none
 ```
-/etc/ssh/keys.d/        ← one .pub file per key
-/etc/ssh/killed/        ← empty files = killed keys
-/usr/local/bin/ssh-check-keys.sh  ← sshd runs this on login
-/opt/ssh-kill-switch/bot.ts       ← Telegram bot (Bun + grammY)
-```
+
+Instead of reading `~/.ssh/authorized_keys`, sshd runs a script on every login attempt that checks each key against a kill list. Killing a key = creating a file. Reviving = deleting it.
+
+| Path | Purpose |
+|------|---------|
+| `/etc/ssh/keys.d/*.pub` | One file per authorized key |
+| `/etc/ssh/killed/` | Empty marker files for killed keys |
+| `/usr/local/bin/ssh-check-keys.sh` | Called by sshd on every login |
+| `/opt/ssh-kill-switch/bot.ts` | Telegram bot (Bun + grammY) |
 
 ## Setup
 
@@ -24,7 +63,7 @@ The installer will:
 1. Ask for your **Telegram Bot Token** and **Chat ID**
 2. Migrate existing keys from `authorized_keys` into `/etc/ssh/keys.d/`
 3. Configure sshd to use `AuthorizedKeysCommand` instead of `AuthorizedKeysFile`
-4. Install the Telegram bot and create a systemd service
+4. Install the Telegram bot as a systemd service
 
 > **Requires:** Bun (installed automatically if not found) and an existing sshd setup.
 
@@ -37,37 +76,22 @@ The installer will:
 
 ## Usage
 
-### `/keys`
-
-Opens an inline keyboard — tap a key to toggle its access.
-
-### `/keys kill <name>`
-
-Immediately revokes access for the named key.
-
-### `/keys revive <name>`
-
-Restores access for the named key.
-
-### `/keys status`
-
-Shows the current state of all keys.
-
-### `/keys kill` or `/keys revive`
-
-Shows a picker with the relevant keys.
+| Command | Description |
+|---------|-------------|
+| `/keys` | Interactive keyboard — tap to toggle |
+| `/keys kill <name>` | Immediately revoke access |
+| `/keys revive <name>` | Restore access |
+| `/keys status` | Show all keys and their state |
+| `/keys kill` | Pick a key to kill |
+| `/keys revive` | Pick a key to revive |
 
 ## Managing keys
 
-Add a new key:
-
 ```bash
+# Add a new key
 echo 'ssh-ed25519 AAAA...' > /etc/ssh/keys.d/mykey.pub
-```
 
-Remove a key permanently:
-
-```bash
+# Remove a key permanently
 rm /etc/ssh/keys.d/mykey.pub
 ```
 
