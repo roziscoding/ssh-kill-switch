@@ -50,13 +50,8 @@ fi
 
 step "Configuration"
 
-if [[ -t 0 ]]; then
-  read -rp "  Telegram Bot Token: " BOT_TOKEN
-  read -rp "  Your Telegram Chat ID: " CHAT_ID
-else
-  echo ""
-  err "Interactive terminal required. Run with: curl ... | sudo bash -s"
-fi
+read -rp "  Telegram Bot Token: " BOT_TOKEN < /dev/tty
+read -rp "  Your Telegram Chat ID: " CHAT_ID < /dev/tty
 
 if [[ -z "$BOT_TOKEN" || -z "$CHAT_ID" ]]; then
   err "Bot token and chat ID are required"
@@ -72,7 +67,7 @@ step "Detecting SSH user"
 
 SSH_USER="${SUDO_USER:-}"
 if [[ -z "$SSH_USER" ]]; then
-  read -rp "  Which user should the bot run as? " SSH_USER
+  read -rp "  Which user should the bot run as? " SSH_USER < /dev/tty
 fi
 
 SSH_USER_HOME=$(eval echo "~$SSH_USER")
